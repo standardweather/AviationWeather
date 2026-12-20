@@ -353,9 +353,9 @@
     const axis = opts.axis !== false;
     const L0 = opts.label ? 40 : 2, R0 = 4, W = 336, H = axis ? 40 : 24;
     const x = (t) => L0 + ((t - t0) / (t1 - t0)) * (W - L0 - R0);
-    const mono = 'font-family="IBM Plex Mono, monospace" font-size="9.5" fill="rgba(255,255,255,.42)"';
+    const mono = 'font-family="Red Hat Mono, monospace" font-size="9.5" fill="rgba(255,255,255,.42)"';
     let svg = "";
-    if (opts.label) svg += `<text x="0" y="12" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#fff">${esc(opts.label)}</text>`;
+    if (opts.label) svg += `<text x="0" y="12" font-family="Red Hat Mono, monospace" font-size="10.5" font-weight="600" fill="#fff">${esc(opts.label)}</text>`;
     if (end < t1) svg += `<rect x="${x(end).toFixed(1)}" y="2" width="${(x(t1) - x(end)).toFixed(1)}" height="20" fill="rgba(255,255,255,.04)"/>`;
     const tip = (p) => `<title>${esc(p.type)} ${ddhhZ(p.from)}${p.to ? `–${ddhhZ(p.to)}` : ""}: ${p.cat}${p.wx ? ` · ${esc(p.wx)}` : ""} · ${esc(p.wind)}</title>`;
     main.forEach((p) => { svg += `<rect x="${x(p.a).toFixed(1)}" y="2" width="${Math.max(1, x(p.b) - x(p.a)).toFixed(1)}" height="12" fill="${fcColor(p.cat)}">${tip(p)}</rect>`; });
@@ -421,7 +421,7 @@
     const hi = Math.max(20, Math.ceil(Math.max(...pts.map((o) => Math.max(o.gust ?? 0, o.wspd ?? 0))) / 10) * 10);
     const x = (t) => L0 + ((t - t0) / Math.max(1, t1 - t0)) * (W - L0 - R0);
     const y = (vv) => T0 + (1 - vv / hi) * (H - T0 - B0);
-    const mono = 'font-family="IBM Plex Mono, monospace" font-size="9.5" fill="rgba(255,255,255,.42)"';
+    const mono = 'font-family="Red Hat Mono, monospace" font-size="9.5" fill="rgba(255,255,255,.42)"';
     let svg = "";
     // Flight-category strip along the top.
     pts.forEach((o, i) => {
@@ -506,7 +506,7 @@
     if (near) {
       html += `<h5 class="sub">Nearest to ${esc(state.station)}: ${esc(near.st.id)} · ${Math.round(near.d / 1.852)} nm away</h5>
         <table class="t"><thead><tr><th>Altitude</th><th>Wind</th><th>Temp</th></tr></thead><tbody>${FD_ALTS.map((a) =>
-          `<tr${a === state.windAlt ? ' style="background:rgba(74,209,255,.07)"' : ""}><td>${altLabel(a)}</td><td>${windText(near.st.levels[a])}</td><td>${tempText(near.st.levels[a])}</td></tr>`).join("")}</tbody></table>
+          `<tr${a === state.windAlt ? ' style="background:rgba(79,193,198,.07)"' : ""}><td>${altLabel(a)}</td><td>${windText(near.st.levels[a])}</td><td>${tempText(near.st.levels[a])}</td></tr>`).join("")}</tbody></table>
         <p class="note">As in the old bulletin, blank levels are within 1,500 ft of the ground (no wind) or 2,500 ft (no temperature), and 3,000 ft has no temperature.</p>`;
     } else {
       html += `<p class="note">Select an airport (Airports tab or the map) to see the full column at the nearest forecast point.</p>`;
@@ -696,7 +696,7 @@
   // —— METAR graphics: sky, flight-category limits, runways and wind, temperature ————————————
   // Drawn from the report shown above them (the NWS API's when it's newer), falling back to AWC's decoded
   // fields for anything the raw text doesn't give in US units.
-  const MONO = 'font-family="IBM Plex Mono, monospace" font-size="9.5"';
+  const MONO = 'font-family="Red Hat Mono, monospace" font-size="9.5"';
   const OKTAS = { FEW: 2, SCT: 4, BKN: 6, OVC: 8 };
   const WX_WORDS = {
     MI: "shallow", PR: "partial", BC: "patches of", DR: "low drifting", BL: "blowing", SH: "showers of", TS: "thunderstorm", FZ: "freezing",
@@ -1570,7 +1570,7 @@
           <dt>Ceiling</dt><dd>${m.ceil != null ? `${m.vv ? "VV " : ""}${m.ceil.toLocaleString()} ft` : "None"}</dd>
           <dt>Weather</dt><dd>${esc(m.wx || "—")}</dd><dt>Temp / dew</dt><dd>${m.temp ?? "—"}° / ${m.dew ?? "—"}° C</dd>${m.peak ? `<dt>Peak wind</dt><dd>${esc(m.peak)}</dd>` : ""}</dl>`;
       }
-      html += `<table class="t" style="margin-top:.5rem"><thead><tr><th>UTC</th><th></th><th>Report</th></tr></thead><tbody>${a.obs.map((o) => `<tr${o === m ? ' style="background:rgba(74,209,255,.08)"' : ""}><td>${ddhhZ(o.t)}${o.special ? "<small>SPECI</small>" : ""}</td><td><span class="fc" style="background:${fcColor(o.cat)}">${o.cat}</span></td><td style="font-size:.7rem">${esc(o.raw.replace(/^(METAR|SPECI)\s+/, "").replace(new RegExp(`^${a.id}\\s+`), ""))}</td></tr>`).join("")}</tbody></table>`;
+      html += `<table class="t" style="margin-top:.5rem"><thead><tr><th>UTC</th><th></th><th>Report</th></tr></thead><tbody>${a.obs.map((o) => `<tr${o === m ? ' style="background:rgba(79,193,198,.08)"' : ""}><td>${ddhhZ(o.t)}${o.special ? "<small>SPECI</small>" : ""}</td><td><span class="fc" style="background:${fcColor(o.cat)}">${o.cat}</span></td><td style="font-size:.7rem">${esc(o.raw.replace(/^(METAR|SPECI)\s+/, "").replace(new RegExp(`^${a.id}\\s+`), ""))}</td></tr>`).join("")}</tbody></table>`;
       if (a.taf === undefined) html += `<p class="note">Loading the TAF in effect…</p>`;
       else if (!a.taf) html += `<p class="note">No TAF in effect for ${esc(a.id)} at the time.</p>`;
       else {
