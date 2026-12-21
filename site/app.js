@@ -142,7 +142,7 @@
     return results.flatMap((gj) => gj.features);
   }
 
-  // —— Radar loop (same source as NowWeather) ——————————————————————————
+  // —— Radar loop (NOAA nowCOAST) ——————————————————————————
   async function radarTimes() {
     const res = await fetch(`${NOWCOAST}/observations/weather_radar/wms?service=WMS&version=1.3.0&request=GetCapabilities&_=${Date.now()}`);
     const xml = new DOMParser().parseFromString(await res.text(), "text/xml");
