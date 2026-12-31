@@ -79,7 +79,7 @@
     pireps: [], tcf: null, selected: null,
     advOn: Object.fromEntries(Object.entries(ADV_PRODUCTS).flatMap(([prod, [, hz, on]]) => hz.map((h) => [`${prod}|${h}`, on]))),
     sat: { kind: "ir", layer: null, time: null },
-    on: { metars: true, radar: true, sigmets: true, gairmets: true, pireps: true, tcf: false, winds: false, tfr: true, artcc: false },
+    on: { metars: true, radar: true, sigmets: true, gairmets: true, pireps: true, tcf: false, winds: false, tfr: true, artcc: false, lightning: false },
     tfr: null, airports: null, hazard: "off",
     past: null, pastForm: { ids: "", t: "", hours: 3 },
     nws: null, winds: null, windsError: false, windFcst: "6", windAlt: "9000", route: null,
@@ -108,7 +108,7 @@
     metars: L.layerGroup(), sigmets: L.layerGroup(), gairmets: L.layerGroup(), pireps: L.layerGroup(), tcf: L.layerGroup(),
     highlight: L.layerGroup().addTo(map), winds: L.layerGroup(), route: L.layerGroup().addTo(map),
     tfr: L.layerGroup(), hazard: L.layerGroup().addTo(map), past: L.layerGroup().addTo(map), artcc: L.layerGroup(),
-    heat: L.layerGroup().addTo(map),
+    heat: L.layerGroup().addTo(map), lightning: L.layerGroup(),
   };
   Object.entries(state.on).forEach(([k, v]) => { if (v && layers[k]) layers[k].addTo(map); });
 
@@ -1174,6 +1174,7 @@
 
   // Click anywhere: list every visible SIGMET, AIRMET, CWA and G-AIRMET covering that point.
   map.on("click", (e) => {
+    if (window.SWFlights?.click(e)) return;   // an aircraft (flights.js)
     if (state.view === "past") return;
     const pt = [e.latlng.lng, e.latlng.lat];
     const parts = [];
@@ -1632,10 +1633,11 @@
   // —— Sidebar ——————————————————————————————————————————————————————
   function setTabs() { document.querySelectorAll("#views button").forEach((b) => b.setAttribute("aria-selected", b.dataset.view === state.view)); }
   function render() {
-    const views = { airports: airportsView, route: routeView, advisories: advisoriesView, pireps: pirepsView, winds: windsView, past: pastView };
+    const views = { airports: airportsView, route: routeView, advisories: advisoriesView, pireps: pirepsView, winds: windsView, past: pastView,
+      flights: () => (window.SWFlights ? window.SWFlights.view() : `<p class="empty">Loading…</p>`) };
     $("panel").innerHTML = (views[state.view] || airportsView)();
   }
-  $("views").addEventListener("click", (e) => { const v = e.target.closest("[data-view]")?.dataset.view; if (v) { state.view = v; setTabs(); render(); drawPast(); if (v === "winds") showWinds(); } });
+  $("views").addEventListener("click", (e) => { const v = e.target.closest("[data-view]")?.dataset.view; if (v) { state.view = v; setTabs(); render(); drawPast(); if (v === "winds") showWinds(); if (v === "flights") window.SWFlights?.show(); } });
 
   function submitPast() {
     const ids = ($("pastIds")?.value ?? state.pastForm.ids).toUpperCase().split(/[\s,]+/).filter(Boolean)
@@ -1783,9 +1785,23 @@
     state.on[k] = e.target.checked;
     if (k === "radar") { loadRadar(true); return; }
     if (k === "artcc" && e.target.checked) loadArtcc();
+    if (k === "lightning" && e.target.checked) setTimeout(loadLightning);
     if (k === "winds" && e.target.checked && !state.winds) loadWinds().catch(() => { state.windsError = true; });
     e.target.checked ? layers[k].addTo(map) : layers[k].remove();
   });
+
+  // —— Lightning: GOES flashes in the last 15 minutes, gridded by the NowWeather collector ——————
+  const lightningCanvas = L.canvas({ pane: "points", padding: 0.3 });
+  async function loadLightning() {
+    if (!state.on.lightning) return;
+    const d = await fetch(`/NowWeather/data/glm.json?_=${Math.floor(Date.now() / 120000)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    layers.lightning.clearLayers();
+    for (const [lat, lon, n, age] of d?.cells || []) {
+      L.circleMarker([lat, lon], { renderer: lightningCanvas, interactive: false, radius: Math.min(7, 2.2 + Math.log2(1 + n)), weight: 0.6, color: "#060818",
+        fillColor: age < 5 ? "#ffffff" : age < 10 ? "#ffe27a" : "#ff9548", fillOpacity: 0.9 }).addTo(layers.lightning);
+    }
+  }
+  setInterval(() => loadLightning(), 2 * 60000);
 
   // —— Load & refresh ———————————————————————————————————————————————
   async function init() {
@@ -1802,7 +1818,7 @@
     setStatus(res[0].status === "rejected" ? "METARs unavailable — try again shortly" : "");
     const params = new URLSearchParams(location.search);
     const viewParam = params.get("view");
-    if (["advisories", "pireps", "winds", "route", "past"].includes(viewParam)) { state.view = viewParam; setTabs(); }
+    if (["advisories", "pireps", "winds", "route", "past", "flights"].includes(viewParam)) { state.view = viewParam; setTabs(); }
     // &near=lat,lon instead of ids (from the case file): the three nearest reporting airports within 60 nm.
     if (viewParam === "past" && !params.get("ids") && params.get("near") && params.get("t")) {
       const [la, lo] = params.get("near").split(",").map(Number);
@@ -1828,6 +1844,9 @@
     setInterval(() => { if (!state.radar.timer) loadRadar(false); loadSat(); }, 4 * 60000);
     setInterval(() => loadWinds().then(() => { if (state.view === "winds") render(); }).catch(() => {}), 30 * 60000);
   }
+
+  // For flights.js (the Flights tab), which loads after this file.
+  window.SWAvi = { map, state, esc, render, setTabs, setStatus, selectStation, advisoryItems, contains, fcColor, intensityColor, hhmmZ, GAIRMET };
 
   // —— Case file: the home page's case file (/case.html) opens ?view=past&near=…&t=… in a frame and reads the record here ——
   window.SWCase = {

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AviationWeather | Standard Weather</title>
-  <meta name="description" content="AviationWeather — live METAR flight categories and history, TAFs, route briefings, GFS winds aloft, SIGMETs, G-AIRMETs, CWAs, PIREPs and radar from the Aviation Weather Center." />
+  <meta name="description" content="AviationWeather — live METAR flight categories and history, TAFs, route briefings, GFS winds aloft, SIGMETs, G-AIRMETs, CWAs, PIREPs, radar and live aircraft with the weather at each one." />
   <meta name="theme-color" content="#070914" />
   <link rel="canonical" href="https://standardweather.net/AviationWeather/" />
   <meta property="og:type" content="website" />
@@ -41,6 +41,44 @@
     .artcc-label { background: none; border: 0; box-shadow: none; color: #c9d2f0; font: 600 0.72rem var(--mono); letter-spacing: 0.08em; opacity: 0.8;
       text-shadow: 0 0 3px #0b1022, 0 0 6px #0b1022; padding: 0; }
     .artcc-label::before { display: none; }
+    /* Flights tab and the aircraft layer (flights.js). */
+    .flight-tip { position: absolute; left: 0; top: 0; z-index: 700; pointer-events: none; padding: 0.3rem 0.5rem; border-radius: 6px; background: rgba(11, 16, 34, 0.92);
+      border: 1px solid var(--hairline); font: 0.74rem/1.35 var(--mono); color: var(--text2); white-space: nowrap; }
+    .flight-tip b { color: #fff; }
+    .fl-head { display: flex; gap: 0.8rem; align-items: flex-start; justify-content: space-between; }
+    .fl-head h3 { margin: 0; font: 600 1.25rem var(--mono); color: #fff; }
+    .fl-head p { margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--text2); }
+    .fl-head .dim, .pad .dim { color: var(--text3); }
+    .fl-photo { flex: 0 0 9.5rem; text-decoration: none; }
+    .fl-photo img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 8px; }
+    .fl-photo small { display: block; font-size: 0.62rem; color: var(--text3); margin-top: 0.15rem; }
+    .fl-actions { margin: 0.7rem 0; }
+    .fl-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem 1rem; }
+    .fl-counts div { font-size: 1.05rem; }
+    .fl-route { display: grid; grid-template-columns: 1fr auto 1fr; gap: 0.4rem; align-items: start; }
+    .fl-arrow { color: var(--text3); padding-top: 0.25rem; }
+    .fl-ap { all: unset; cursor: pointer; font: 500 0.9rem var(--mono); color: #fff; }
+    .fl-ap small { display: block; font: 0.74rem var(--font); color: var(--text3); }
+    .fl-ap:hover b { color: var(--accent); }
+    .fl-ap .fc, .fl-near .fc { font: 600 0.66rem var(--mono); padding: 0 0.25rem; border: 1px solid; border-radius: 3px; }
+    .fl-bar { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.1); margin: 0.6rem 0 0.2rem; overflow: hidden; }
+    .fl-bar i { display: block; height: 100%; background: var(--accent); }
+    .fl-near { font-size: 0.8rem; color: var(--text2); margin: 0 0 0.4rem; }
+    .linkish { all: unset; cursor: pointer; color: var(--accent); }
+    ul.fl-wx { list-style: none; margin: 0 0 0.4rem; padding: 0; font-size: 0.8rem; color: var(--text2); }
+    ul.fl-wx li { padding: 0.15rem 0; }
+    .fl-prof { width: 100%; height: auto; display: block; }
+    .fl-prof text { font: 9px var(--mono); fill: var(--text3); }
+    .fl-hr { border: 0; border-top: 1px solid var(--rule, var(--hairline)); margin: 1rem 0 0.2rem; }
+    .fl-range { position: relative; height: 1.4rem; }
+    .fl-range input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; box-shadow: none; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+    .fl-range input::-webkit-slider-thumb { pointer-events: auto; -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #0b1022; cursor: pointer; }
+    .fl-range input::-moz-range-thumb { pointer-events: auto; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid #0b1022; cursor: pointer; }
+    .fl-range input::-webkit-slider-runnable-track { background: none; }
+    .fl-ramp { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #ff5a36 0%, #ff9a2e 10%, #ffd23f 20%, #8be04e 40%, #36c9c6 60%, #4f8dff 80%, #c46bff 100%); }
+    table.fl-list tr { cursor: pointer; }
+    table.fl-list tr:hover td { background: rgba(255, 255, 255, 0.04); }
+    table.fl-list td:last-child { text-align: right; }
   </style>
 </head>
 <body class="console">
@@ -69,6 +107,7 @@
         <button role="tab" data-view="advisories" aria-selected="false">Advisories</button>
         <button role="tab" data-view="pireps" aria-selected="false">PIREPs</button>
         <button role="tab" data-view="winds" aria-selected="false">Winds aloft</button>
+        <button role="tab" data-view="flights" aria-selected="false">Flights</button>
         <button role="tab" data-view="past" aria-selected="false">Look back</button>
       </div>
       <div class="scroll" id="panel"><p class="empty">Loading…</p></div>
@@ -92,6 +131,8 @@
             <label><input type="checkbox" data-layer="winds" /> Winds aloft <small id="windAltLabel" style="color:var(--text3)"></small></label>
             <label><input type="checkbox" data-layer="tfr" checked /> TFRs</label>
             <label><input type="checkbox" data-layer="artcc" /> ARTCC boundaries</label>
+            <label><input type="checkbox" data-layer="lightning" /> Lightning (GOES, 15 min)</label>
+            <label><input type="checkbox" data-fllayer /> Aircraft (live)</label>
           </div>
           <div class="satpick" id="hazpick" role="group" aria-label="Model turbulence and icing">
             <span>Turbulence &amp; icing (model)</span>
@@ -124,6 +165,7 @@
   </footer>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
+  <script src="flights.js?v=1"></script>
 </body>
 </html>
