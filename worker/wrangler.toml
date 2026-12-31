@@ -1,0 +1,9 @@
+# Cloudflare Worker for AviationWeather's live aircraft. Deploy: npx wrangler deploy (see README.md).
+name = "standardweather-flights"
+main = "flights.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+FEED = "https://api.adsb.lol"
+# For a paid feed, change FEED and run: npx wrangler secret put FEED_KEY
+# FEED_KEY_HEADER = "api-auth"
